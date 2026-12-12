@@ -213,16 +213,18 @@ const canvas=$('#c');
 // graphics quality: slower machines (Chromebooks, 4 cores or fewer, 4 GB RAM or less) start lower, and the game steps down automatically if frames run slow
 const IS_TOUCH=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&!matchMedia('(pointer:fine)').matches;
 const LOWEND=IS_TOUCH||/CrOS/.test(navigator.userAgent)||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
-const QL=[{pr:Math.min(devicePixelRatio,2),sh:2048,dens:1},{pr:Math.min(devicePixelRatio,1.25),sh:1024,dens:.6},{pr:Math.min(devicePixelRatio,1)*.85,sh:0,dens:.4},{pr:Math.min(devicePixelRatio,1)*.65,sh:0,dens:.22}];
+// mp = pixel budget in megapixels, so big or high-DPI screens render at a lower internal resolution instead of lagging
+const QL=[{pr:Math.min(devicePixelRatio,2),mp:2.4,sh:2048,dens:1,se:1},{pr:Math.min(devicePixelRatio,1.25),mp:1.1,sh:1024,dens:.5,se:2},{pr:Math.min(devicePixelRatio,1)*.85,mp:1,sh:0,dens:.4,se:2},{pr:Math.min(devicePixelRatio,1)*.65,mp:.6,sh:0,dens:.22,se:2}];
+const effPR=()=>{const L=QL[QLV];return Math.max(.5,Math.min(L.pr,Math.sqrt(L.mp*1e6/(innerWidth*innerHeight))))};
 let QLV=LOWEND?1:0;try{const q=+localStorage.getItem('pp-q');if(q>QLV&&q<QL.length)QLV=q}catch(e){}
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!LOWEND,powerPreference:'high-performance',stencil:true});
-renderer.setPixelRatio(QL[QLV].pr);
+renderer.setPixelRatio(effPR());
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=LOWEND?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;let frameN=0;renderer.shadowMap.type=LOWEND?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 const camera=new THREE.PerspectiveCamera(60,1,.1,1600);
 const pmrem=new THREE.PMREMGenerator(renderer);
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function resize(){const w=innerWidth,h=innerHeight;if(renderer.getPixelRatio()!==effPR())renderer.setPixelRatio(effPR());renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 
 /* ---------- textures ---------- */
@@ -236,10 +238,10 @@ glowTex.userData={keep:1};
 // stencil: drone parts mark the pixels they cover, and see-through effects (beams, glows, light shafts) skip those pixels, so drones always look solid
 function solidM(m){m.stencilWrite=true;m.stencilRef=1;m.stencilFunc=THREE.AlwaysStencilFunc;m.stencilZPass=THREE.ReplaceStencilOp;m.userData.drone=1;return m}
 function noOver(m){if(m.userData&&m.userData.drone)return m;m.stencilWrite=true;m.stencilRef=1;m.stencilWriteMask=0;m.stencilFunc=THREE.NotEqualStencilFunc;m.stencilFail=m.stencilZFail=m.stencilZPass=THREE.KeepStencilOp;return m}
-function applyQ(){const L=QL[QLV];renderer.setPixelRatio(L.pr);resize();if(!B)return;if(B.sun){B.sun.castShadow=L.sh>0;if(L.sh&&B.sun.shadow.mapSize.x!==L.sh){B.sun.shadow.mapSize.set(L.sh,L.sh);if(B.sun.shadow.map){B.sun.shadow.map.dispose();B.sun.shadow.map=null}}}(B.dense||[]).forEach(d=>d.im.count=Math.floor(d.n*L.dens))}
+function applyQ(){const L=QL[QLV];renderer.setPixelRatio(effPR());resize();if(!B)return;if(B.sun){B.sun.castShadow=L.sh>0;if(L.sh&&B.sun.shadow.mapSize.x!==L.sh){B.sun.shadow.mapSize.set(L.sh,L.sh);if(B.sun.shadow.map){B.sun.shadow.map.dispose();B.sun.shadow.map=null}}}(B.dense||[]).forEach(d=>d.im.count=Math.floor(d.n*L.dens))}
 let perfT=0,perfN=0,perfS=0,perfWarm=0;
-function perfWatch(raw){if((state!=='play'&&state!=='countdown')||document.hidden){perfWarm=0;return}perfWarm+=raw;if(perfWarm<1.5)return;raw=Math.min(raw,.25);perfS+=raw;perfN++;perfT+=raw;if(perfT<2.5)return;const avg=perfS/perfN;perfT=perfS=perfN=0;
- if(avg>1/40&&QLV<QL.length-1){QLV++;applyQ();try{localStorage.setItem('pp-q',QLV)}catch(e){}}else if(avg<1/90&&QLV>(LOWEND?1:0)){QLV--;applyQ();try{localStorage.setItem('pp-q',QLV)}catch(e){}}}
+function perfWatch(raw){if((state!=='play'&&state!=='countdown')||document.hidden){perfWarm=0;return}perfWarm+=raw;if(perfWarm<1)return;raw=Math.min(raw,.25);perfS+=raw;perfN++;perfT+=raw;if(perfT<1.5)return;const avg=perfS/perfN;perfT=perfS=perfN=0;
+ if(avg>1/45&&QLV<QL.length-1){QLV=Math.min(QL.length-1,QLV+(avg>1/28?2:1));applyQ();try{localStorage.setItem('pp-q',QLV)}catch(e){}}else if(avg<1/100&&QLV>(LOWEND?1:0)){QLV--;applyQ();try{localStorage.setItem('pp-q',QLV)}catch(e){}}}
 function glow(color,size,op=1){const s=new THREE.Sprite(noOver(new THREE.SpriteMaterial({map:glowTex,color,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false})));s.scale.set(size,size,1);return s}
 function hexTex(bg,line,lw,a){return tex(384,388,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);const s=24,dx=s*1.5,dy=h/7.5;g.strokeStyle=line;g.lineWidth=lw;g.globalAlpha=a;
  for(let c=-1;c<=w/dx+1;c++)for(let r=-1;r<=8;r++){const cx=c*dx,cy=r*dy+(c&1?dy/2:0);g.beginPath();for(let k=0;k<6;k++){const an=k*PI/3;g.lineTo(cx+Math.cos(an)*s*.96,cy+Math.sin(an)*dy*.5*.96*1.155)}g.closePath();g.stroke()}g.globalAlpha=1})}
@@ -890,6 +892,16 @@ const DGEO={body:loft([[.75,.34,.19,-.03],[.62,.46,.27,0],[.3,.58,.34,.03],[-.05
  cam:loft([[.13,.2,.14,0],[.1,.24,.18,0],[-.1,.24,.18,0],[-.13,.2,.14,0]]),
  blade:(()=>{const g=new THREE.BoxGeometry(1,1,1);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+.5;p.setZ(i,p.getZ(i)*(1-x*.45)+(x>.85?-.15:0));p.setX(i,x)}g.computeVertexNormals();g.userData={keep:1};return g})()};
 Object.assign(DM,{silver:std(0xb8bcc2,.22,.95),gunmetal:std(0x0e1013,.4,.5),prop:std(0x08090b,.45,.15),tip:std(0xd8dadd,.3,.6)});['silver','gunmetal','prop','tip'].forEach(k=>DM[k].userData={keep:1});
+function mergeLocal(parent){const groups=new Map();parent.children.forEach(o=>{if(!o.isMesh||o.children.length||o.material.transparent)return;const g=o.geometry,names=Object.keys(g.attributes).sort().join();const k=o.material.uuid+names;(groups.get(k)||groups.set(k,[]).get(k)).push(o)});
+ const nm=new THREE.Matrix3(),v=new THREE.Vector3();
+ for(const list of groups.values()){if(list.length<2)continue;const names=Object.keys(list[0].geometry.attributes);let nv=0,ni=0;list.forEach(o=>{const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count});
+  const arrs={};names.forEach(n=>arrs[n]=new Float32Array(nv*list[0].geometry.attributes[n].itemSize));const idx=new Uint32Array(ni);let vo=0,io=0;
+  for(const o of list){o.updateMatrix();const g=o.geometry,mw=o.matrix,cnt=g.attributes.position.count,flip=mw.determinant()<0;nm.getNormalMatrix(mw);
+   for(const n of names){const a=g.attributes[n],sz=a.itemSize,dst=arrs[n];for(let k=0;k<cnt;k++){if(n==='position'){v.fromBufferAttribute(a,k).applyMatrix4(mw);dst.set([v.x,v.y,v.z],(vo+k)*3)}else if(n==='normal'){v.fromBufferAttribute(a,k).applyMatrix3(nm).normalize();dst.set([v.x,v.y,v.z],(vo+k)*3)}else for(let c=0;c<sz;c++)dst[(vo+k)*sz+c]=a.array[k*sz+c]}}
+   const ia=g.index?g.index.array:null;for(let k=0;k<(ia?ia.length:cnt);k+=3){const i0=ia?ia[k]:k,i1=ia?ia[k+1]:k+1,i2=ia?ia[k+2]:k+2;idx[io++]=i0+vo;idx[io++]=(flip?i2:i1)+vo;idx[io++]=(flip?i1:i2)+vo}
+   vo+=cnt;parent.remove(o)}
+  const mg=new THREE.BufferGeometry();names.forEach(n=>mg.setAttribute(n,new THREE.BufferAttribute(arrs[n],list[0].geometry.attributes[n].itemSize)));mg.setIndex(new THREE.BufferAttribute(idx,1));mg.computeBoundingSphere();
+  const mm=new THREE.Mesh(mg,list[0].material);mm.castShadow=list[0].castShadow;mm.receiveShadow=list[0].receiveShadow;parent.add(mm)}}
 function makeDrone(col,isPlayer){
  const g=new THREE.Group(),tilt=new THREE.Group();g.add(tilt);const BM=body(col),W=led(0xffffff);
  const a=(geo,mat,s,p,r)=>{const m=new THREE.Mesh(geo,mat);m.scale.set(...s);m.position.set(...p);if(r)m.rotation.set(...r);m.castShadow=true;tilt.add(m);return m};
@@ -912,6 +924,7 @@ function makeDrone(col,isPlayer){
  const gl=glow(col,3,.5);gl.position.y=-.35;g.add(gl);
  let mark=null;
  tilt.traverse(o=>{if(o.isMesh&&o.material!==DM.blur)solidM(o.material)});
+ mergeLocal(tilt);props.forEach(q=>mergeLocal(q.p));
  g.scale.setScalar(1.4);return{g,tilt,props,mark}}
 function makeFlag(col){
  const g=new THREE.Group();const pole=new THREE.Mesh(G.cyl,std(0xd8dade,.25,.9));pole.scale.set(.08,6.2,.08);pole.position.y=3.1;pole.castShadow=true;g.add(pole);
@@ -924,7 +937,7 @@ function buildBase(b,i){const col=TEAMS[order()[i]].c;const sc=B.scene;
  const r=new THREE.Mesh(new THREE.RingGeometry(3.7,4.2,64),basic(col));r.rotation.x=-PI/2;r.position.set(b.x,.2,b.z);sc.add(r);
  const z=new THREE.Mesh(new THREE.CircleGeometry(14,64),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.13,depthWrite:false}));z.rotation.x=-PI/2;z.position.set(b.x,.05,b.z);sc.add(z);
  const e=new THREE.Mesh(new THREE.RingGeometry(13.6,14,96),basic(col,{transparent:true,opacity:.75}));e.rotation.x=-PI/2;e.position.set(b.x,.06,b.z);sc.add(e);
- const l=new THREE.PointLight(col,1.2,30,2);l.position.set(b.x,4,b.z);sc.add(l)}
+ if(!LOWEND){const l=new THREE.PointLight(col,1.2,30,2);l.position.set(b.x,4,b.z);sc.add(l)}}
 function order(){const o=[cfg.color];for(let i=0;i<4&&o.length<cfg.teams;i++)if(i!==cfg.color)o.push(i);return o}
 
 function disposeWorld(w){w.scene.traverse(o=>{if(o.geometry&&!(o.geometry.userData&&o.geometry.userData.keep))o.geometry.dispose();const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(m.userData&&m.userData.keep)return;['map','emissiveMap'].forEach(k=>{if(m[k]&&!(m[k].userData&&m[k].userData.keep))m[k].dispose()});m.dispose()})});if(w.envRT)w.envRT.dispose()}
@@ -937,9 +950,37 @@ function buildWorld(){
  renderer.toneMappingExposure=B.exposure;
  B.blockers=B.cols;
  B.bases.forEach(buildBase);
+ mergeStatic(B.scene);
  B.scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(m.transparent)noOver(m)})});
  drawMiniBg();setupMatch();applyQ();
 }
+/* ---------- merge static meshes: thousands of draw calls become a few dozen (big win on Chromebooks, phones and iPads) ---------- */
+function mergeStatic(scene){
+ scene.updateMatrixWorld(true);
+ const skip=new Set(),mark=o=>o.traverse(c=>skip.add(c));
+ (B.hideTop||[]).forEach(mark);if(B.sea)B.sea.list.forEach(c=>mark(c.cr.g));
+ const cand=[];scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||skip.has(o)||!o.visible||o.children.length)return;const m=o.material,g=o.geometry;
+  if(!m||Array.isArray(m)||m.transparent||m.hasOwnProperty('onBeforeCompile')||!g||!g.isBufferGeometry||!g.attributes.position||!g.attributes.normal||g.attributes.tangent||g.morphAttributes&&Object.keys(g.morphAttributes).length)return;
+  let p=o.parent,ok=true;while(p){if(!p.visible){ok=false;break}p=p.parent}if(ok)cand.push(o)});
+ // anything an updater moves is dynamic: run the updaters twice and see which world matrices change
+ const before=cand.map(o=>o.matrixWorld.clone());try{B.upd.forEach(f=>f(1.37,.016));B.upd.forEach(f=>f(6.11,.016))}catch(e){}scene.updateMatrixWorld(true);
+ const groups=new Map();cand.forEach((o,i)=>{if(!o.matrixWorld.equals(before[i]))return;const g=o.geometry,names=Object.keys(g.attributes).sort();
+  const key=o.material.uuid+'|'+o.castShadow+'|'+o.receiveShadow+'|'+names.map(n=>n+g.attributes[n].itemSize).join();(groups.get(key)||groups.set(key,[]).get(key)).push(o)});
+ const nm=new THREE.Matrix3(),v=new THREE.Vector3();let merged=0;
+ for(const list of groups.values()){if(list.length<2)continue;const g0=list[0].geometry,names=Object.keys(g0.attributes);
+  let nv=0,ni=0;list.forEach(o=>{const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count});
+  const arrs={};names.forEach(n=>arrs[n]=new Float32Array(nv*g0.attributes[n].itemSize));const idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+  for(const o of list){const g=o.geometry,mw=o.matrixWorld,cnt=g.attributes.position.count,flip=mw.determinant()<0;nm.getNormalMatrix(mw);
+   for(const n of names){const a=g.attributes[n],sz=a.itemSize,dst=arrs[n];for(let k=0;k<cnt;k++){
+    if(n==='position'){v.fromBufferAttribute(a,k).applyMatrix4(mw);dst[(vo+k)*3]=v.x;dst[(vo+k)*3+1]=v.y;dst[(vo+k)*3+2]=v.z}
+    else if(n==='normal'){v.fromBufferAttribute(a,k).applyMatrix3(nm).normalize();dst[(vo+k)*3]=v.x;dst[(vo+k)*3+1]=v.y;dst[(vo+k)*3+2]=v.z}
+    else for(let c=0;c<sz;c++)dst[(vo+k)*sz+c]=a.array[k*sz+c]}}
+   if(g.index){const ia=g.index.array;for(let k=0;k<ia.length;k+=3){if(flip){idx[io++]=ia[k]+vo;idx[io++]=ia[k+2]+vo;idx[io++]=ia[k+1]+vo}else{idx[io++]=ia[k]+vo;idx[io++]=ia[k+1]+vo;idx[io++]=ia[k+2]+vo}}}
+   else for(let k=0;k<cnt;k+=3){if(flip){idx[io++]=vo+k;idx[io++]=vo+k+2;idx[io++]=vo+k+1}else{idx[io++]=vo+k;idx[io++]=vo+k+1;idx[io++]=vo+k+2}}
+   vo+=cnt;o.visible=false}
+  const mg=new THREE.BufferGeometry();names.forEach(n=>mg.setAttribute(n,new THREE.BufferAttribute(arrs[n],g0.attributes[n].itemSize)));mg.setIndex(new THREE.BufferAttribute(idx.subarray(0,io),1));mg.computeBoundingSphere();
+  const mm=new THREE.Mesh(mg,list[0].material);mm.castShadow=list[0].castShadow;mm.receiveShadow=list[0].receiveShadow;mm.matrixAutoUpdate=false;scene.add(mm);merged+=list.length}
+ B.merged=merged}
 function basesFor(n){const a0={2:PI,3:-PI/2,4:-3*PI/4}[n],R=n===4?66:62;return[...Array(n)].map((_,i)=>{const a=a0+i*2*PI/n,x=Math.cos(a)*R,z=Math.sin(a)*R;return{x,z,face:Math.atan2(-x,-z)}})}
 
 /* ---------- match state ---------- */
@@ -1175,6 +1216,7 @@ function loop(now){requestAnimationFrame(loop);const raw=(now-last)/1000;let dt=
  else if(state==='captured'){capT-=dt;drones.forEach(d=>{d.vel.multiplyScalar(Math.exp(-3*dt));d.pos.x+=d.vel.x*dt;d.pos.z+=d.vel.z*dt});if(capT<=0){resetPositions();if(timeLeft<=0)endGame();else startCountdown()}}
  visuals(dt);updateCam(dt);B.hideTop.forEach(o=>o.visible=state!=='menu'&&camMode===0);
  if(state!=='menu'&&player)hud();updHum();touchUI();
+ if(++frameN%QL[QLV].se===0)renderer.shadowMap.needsUpdate=true;
  renderer.render(B.scene,camera)}
 onCfg();
 $('#start').disabled=false;$('#start').textContent='Start';

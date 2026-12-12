@@ -1,5 +1,5 @@
 // Propeller Pursuit offline cache. Bump VERSION whenever you upload a new index.html.
-const VERSION = 'pp-v1';
+const VERSION = 'pp-v2';
 const CORE = [
   './',
   './index.html',
