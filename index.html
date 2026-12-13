@@ -98,7 +98,7 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;border-radius:5px;backgrou
 html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #c{touch-action:none}
 #touch{position:fixed;inset:0;pointer-events:none;z-index:5}
-#touch button{pointer-events:auto;touch-action:none;border:1px solid rgba(255,255,255,.28);background:rgba(12,14,22,.42);color:#fff;font:800 15px "Chakra Petch",Manrope,sans-serif;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#touch button{pointer-events:auto;touch-action:none;border:1px solid rgba(255,255,255,.28);background:rgba(12,14,22,.55);color:#fff;font:800 15px "Chakra Petch",Manrope,sans-serif}
 #touch button.on{background:rgba(255,255,255,.35)}
 #stickzone{position:absolute;left:0;bottom:0;width:46%;height:72%;pointer-events:auto;touch-action:none}
 #stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:radial-gradient(rgba(255,255,255,.08),rgba(12,14,22,.35));pointer-events:none;opacity:.55;transition:opacity .15s}
@@ -216,7 +216,9 @@ const LOWEND=IS_TOUCH||/CrOS/.test(navigator.userAgent)||(navigator.hardwareConc
 // mp = pixel budget in megapixels, so big or high-DPI screens render at a lower internal resolution instead of lagging
 const QL=[{pr:Math.min(devicePixelRatio,2),mp:2.4,sh:2048,dens:1,se:1},{pr:Math.min(devicePixelRatio,1.25),mp:1.1,sh:1024,dens:.5,se:2},{pr:Math.min(devicePixelRatio,1)*.85,mp:1,sh:0,dens:.4,se:2},{pr:Math.min(devicePixelRatio,1)*.65,mp:.6,sh:0,dens:.22,se:2}];
 const effPR=()=>{const L=QL[QLV];return Math.max(.5,Math.min(L.pr,Math.sqrt(L.mp*1e6/(innerWidth*innerHeight))))};
-let QLV=LOWEND?1:0;try{const q=+localStorage.getItem('pp-q');if(q>QLV&&q<QL.length)QLV=q}catch(e){}
+// iPhone/iPad Safari: WebGL draw calls and shadow passes are costly there, so start without shadows
+const IOS_DEV=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let QLV=IOS_DEV?2:LOWEND?1:0;try{const q=+localStorage.getItem('pp-q');if(q>QLV&&q<QL.length)QLV=q}catch(e){}
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!LOWEND,powerPreference:'high-performance',stencil:true});
 renderer.setPixelRatio(effPR());
 renderer.outputEncoding=THREE.sRGBEncoding;
@@ -241,7 +243,7 @@ function noOver(m){if(m.userData&&m.userData.drone)return m;m.stencilWrite=true;
 function applyQ(){const L=QL[QLV];renderer.setPixelRatio(effPR());resize();if(!B)return;if(B.sun){B.sun.castShadow=L.sh>0;if(L.sh&&B.sun.shadow.mapSize.x!==L.sh){B.sun.shadow.mapSize.set(L.sh,L.sh);if(B.sun.shadow.map){B.sun.shadow.map.dispose();B.sun.shadow.map=null}}}(B.dense||[]).forEach(d=>d.im.count=Math.floor(d.n*L.dens))}
 let perfT=0,perfN=0,perfS=0,perfWarm=0;
 function perfWatch(raw){if((state!=='play'&&state!=='countdown')||document.hidden){perfWarm=0;return}perfWarm+=raw;if(perfWarm<1)return;raw=Math.min(raw,.25);perfS+=raw;perfN++;perfT+=raw;if(perfT<1.5)return;const avg=perfS/perfN;perfT=perfS=perfN=0;
- if(avg>1/45&&QLV<QL.length-1){QLV=Math.min(QL.length-1,QLV+(avg>1/28?2:1));applyQ();try{localStorage.setItem('pp-q',QLV)}catch(e){}}else if(avg<1/100&&QLV>(LOWEND?1:0)){QLV--;applyQ();try{localStorage.setItem('pp-q',QLV)}catch(e){}}}
+ if(avg>1/45&&QLV<QL.length-1){QLV=Math.min(QL.length-1,QLV+(avg>1/28?2:1));applyQ();try{localStorage.setItem('pp-q',QLV)}catch(e){}}else if(avg<1/100&&QLV>(IOS_DEV?2:LOWEND?1:0)){QLV--;applyQ();try{localStorage.setItem('pp-q',QLV)}catch(e){}}}
 function glow(color,size,op=1){const s=new THREE.Sprite(noOver(new THREE.SpriteMaterial({map:glowTex,color,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false})));s.scale.set(size,size,1);return s}
 function hexTex(bg,line,lw,a){return tex(384,388,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);const s=24,dx=s*1.5,dy=h/7.5;g.strokeStyle=line;g.lineWidth=lw;g.globalAlpha=a;
  for(let c=-1;c<=w/dx+1;c++)for(let r=-1;r<=8;r++){const cx=c*dx,cy=r*dy+(c&1?dy/2:0);g.beginPath();for(let k=0;k<6;k++){const an=k*PI/3;g.lineTo(cx+Math.cos(an)*s*.96,cy+Math.sin(an)*dy*.5*.96*1.155)}g.closePath();g.stroke()}g.globalAlpha=1})}
@@ -1115,11 +1117,12 @@ function drawMini(){mctx.clearRect(0,0,360,360);mctx.drawImage(miniBg,0,0);
  flags.forEach(f=>{const p=f.state==='carried'?f.carrier.pos:f.pos;mctx.fillStyle=TEAMS[order()[f.team]].css;mctx.strokeStyle='#fff';mctx.lineWidth=3;const x=mp(p.x),y=mp(p.z);mctx.beginPath();mctx.moveTo(x,y-16);mctx.lineTo(x+14,y-10);mctx.lineTo(x,y-4);mctx.closePath();mctx.fill();mctx.stroke();mctx.fillRect(x-1.5,y-16,3,18)});
  if(B.sea)for(const c of B.sea.list){if(!c.on)continue;const h=c.L*.5;mctx.strokeStyle='rgba(225,235,245,.85)';mctx.lineWidth=7;mctx.lineCap='round';mctx.beginPath();mctx.moveTo(mp(c.pos.x+c.dx*h),mp(c.pos.z+c.dz*h));mctx.lineTo(mp(c.pos.x-c.dx*h),mp(c.pos.z-c.dz*h));mctx.stroke()}
  drones.forEach(d=>{const x=mp(d.pos.x),y=mp(d.pos.z);mctx.fillStyle=TEAMS[order()[d.team]].css;if(d.isPlayer){mctx.save();mctx.translate(x,y);mctx.rotate(-d.yaw+PI);mctx.beginPath();mctx.moveTo(0,-14);mctx.lineTo(10,10);mctx.lineTo(-10,10);mctx.closePath();mctx.fillStyle='#fff';mctx.fill();mctx.strokeStyle=TEAMS[order()[0]].css;mctx.lineWidth=4;mctx.stroke();mctx.restore()}else{mctx.beginPath();mctx.arc(x,y,7,0,7);mctx.fill();mctx.strokeStyle='rgba(0,0,0,.5)';mctx.lineWidth=2;mctx.stroke()}})}
-function scoresHTML(){$('#scores').innerHTML=order().map((ci,ti)=>`<div class="team${ti===0?' me':''}" style="--c:${TEAMS[ci].css}"><b id="sc${ti}">0</b><small id="fs${ti}">flag home</small></div>`).join('')}
+function scoresHTML(){TXT.clear();$('#scores').innerHTML=order().map((ci,ti)=>`<div class="team${ti===0?' me':''}" style="--c:${TEAMS[ci].css}"><b id="sc${ti}">0</b><small id="fs${ti}">flag home</small></div>`).join('')}
 let lastHud='';
-function hud(){const m=Math.max(0,Math.ceil(timeLeft)),s=`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;$('#clock').textContent=s;
- flags.forEach((f,i)=>{$('#sc'+i).textContent=scores[i];$('#fs'+i).textContent=f.state==='home'?'flag home':f.state==='dropped'?'flag dropped':(f.carrier.isPlayer?'you have it':'flag taken')});
- $('#altbar').style.height=clamp((player.y-MINY)/(B.maxY-MINY),0,1)*100+'%';$('#alttxt').textContent=Math.round(player.y)+' m';const r=player.dashCd<=0;$('#dashbar').style.width=(r?100:100*(1-player.dashCd/DASH_CD))+'%';$('#dashtxt').textContent=r?'ready':player.dashCd.toFixed(1)+'s';drawMini()}
+const TXT=new Map();function setT(id,v){if(TXT.get(id)!==v){TXT.set(id,v);$(id).textContent=v}}function setS(id,k,v){const key=id+k;if(TXT.get(key)!==v){TXT.set(key,v);$(id).style[k]=v}}let hudN=0;
+function hud(){const m=Math.max(0,Math.ceil(timeLeft)),s=`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;setT('#clock',s);
+ flags.forEach((f,i)=>{setT('#sc'+i,String(scores[i]));setT('#fs'+i,f.state==='home'?'flag home':f.state==='dropped'?'flag dropped':(f.carrier.isPlayer?'you have it':'flag taken'))});
+ setS('#altbar','height',(clamp((player.y-MINY)/(B.maxY-MINY),0,1)*100).toFixed(0)+'%');setT('#alttxt',Math.round(player.y)+' m');const r=player.dashCd<=0;setS('#dashbar','width',(r?100:100*(1-player.dashCd/DASH_CD)).toFixed(0)+'%');setT('#dashtxt',r?'ready':player.dashCd.toFixed(1)+'s');if(!(IS_TOUCH&&(++hudN&1)))drawMini()}
 function feed(txt,ti){return;const el=document.createElement('div');el.textContent=txt;el.style.setProperty('--c',TEAMS[order()[ti]].css);$('#feed').prepend(el);while($('#feed').children.length>4)$('#feed').lastChild.remove();setTimeout(()=>{el.style.opacity=0},3500);setTimeout(()=>el.remove(),4200)}
 function banner(txt,sub,color){const b=$('#banner');b.style.color=color||'#fff';b.innerHTML='';b.append(document.createTextNode(txt));if(sub){const s=document.createElement('small');s.textContent=sub;s.style.color='#fff';b.append(s)}b.style.transform='scale(1.15)';requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.transform='scale(1)'))}
 
@@ -1177,9 +1180,9 @@ if(IS_TOUCH){document.body.classList.add('touch');$('#pausehint').textContent='T
  document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 }
 let rotDismiss=false;$('#rotok').onclick=()=>{rotDismiss=true;$('#rotate').hidden=true};
-function touchUI(){if(!IS_TOUCH)return;const inGame=state!=='menu'&&$('#results').hidden;$('#touch').hidden=!inGame;const portrait=innerHeight>innerWidth*1.05;const showRot=inGame&&portrait&&!rotDismiss;
+function touchUI(){if(!IS_TOUCH)return;const inGame=state!=='menu'&&$('#results').hidden;if($('#touch').hidden!==!inGame)$('#touch').hidden=!inGame;const portrait=innerHeight>innerWidth*1.05;const showRot=inGame&&portrait&&!rotDismiss;
  if(showRot&&$('#rotate').hidden){$('#rotate').hidden=false;if(state==='play'||state==='countdown')pause(true)}else if(!showRot&&!$('#rotate').hidden)$('#rotate').hidden=true;
- const d=player;if(d){const k=d.dashCd<=0?1:1-d.dashCd/2;$('#tDashFill').style.height=(Math.max(0,Math.min(1,k))*100).toFixed(0)+'%'}}
+ const d=player;if(d){const k=d.dashCd<=0?1:1-d.dashCd/2;setS('#tDashFill','height',(Math.max(0,Math.min(1,k))*100).toFixed(0)+'%')}}
 fsButtons();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude|anthropic/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
