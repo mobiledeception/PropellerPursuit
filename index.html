@@ -175,7 +175,7 @@ body.touch .ctl{display:none}
    </ol><div class="btns"><button id="iosok">Got it</button></div></div>
 </div>
 <div class="over" id="pause" hidden>
-  <div class="card"><h2>Paused</h2><p id="pausehint" style="margin:-6px 0 16px;color:var(--mut)">Press Space or Esc to resume</p><div class="btns"><button id="resume">Resume</button><button class="alt" id="restart">Restart</button><button class="alt" id="quit">Main menu</button></div></div>
+  <div class="card"><h2>Paused</h2><p id="pausehint" style="margin:-6px 0 16px;color:var(--mut)">Press Space or Esc to resume</p><p id="perfinfo" style="margin:-10px 0 14px;color:var(--mut);font-size:12px;opacity:.8"></p><div class="btns"><button id="resume">Resume</button><button class="alt" id="restart">Restart</button><button class="alt" id="quit">Main menu</button></div></div>
 </div>
 <div class="over" id="controls" hidden>
   <div class="card"><h2>Controls</h2><div id="krows"></div><p id="knote" class="knote"></p><div class="btns"><button id="kdone">Done</button><button class="alt" id="kreset">Reset to defaults</button></div></div>
@@ -215,7 +215,7 @@ const IS_TOUCH=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>
 const LOWEND=IS_TOUCH||/CrOS/.test(navigator.userAgent)||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
 // mp = pixel budget in megapixels, so big or high-DPI screens render at a lower internal resolution instead of lagging
 const QL=[{pr:Math.min(devicePixelRatio,2),mp:2.4,sh:2048,dens:1,se:1},{pr:Math.min(devicePixelRatio,1.25),mp:1.1,sh:1024,dens:.5,se:2},{pr:Math.min(devicePixelRatio,1)*.85,mp:1,sh:0,dens:.4,se:2},{pr:Math.min(devicePixelRatio,1)*.65,mp:.6,sh:0,dens:.22,se:2}];
-const effPR=()=>{const L=QL[QLV];return Math.max(.5,Math.min(L.pr,Math.sqrt(L.mp*1e6/(innerWidth*innerHeight))))};
+const effPR=()=>{const L=QL[QLV];return Math.max(.5,Math.min(L.pr,Math.sqrt(L.mp*(typeof IOS_DEV!=='undefined'&&IOS_DEV?.75:1)*1e6/(innerWidth*innerHeight))))};
 // iPhone/iPad Safari: WebGL draw calls and shadow passes are costly there, so start without shadows
 const IOS_DEV=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let QLV=IOS_DEV?2:LOWEND?1:0;try{const q=+localStorage.getItem('pp-q');if(q>QLV&&q<QL.length)QLV=q}catch(e){}
@@ -240,7 +240,9 @@ glowTex.userData={keep:1};
 // stencil: drone parts mark the pixels they cover, and see-through effects (beams, glows, light shafts) skip those pixels, so drones always look solid
 function solidM(m){m.stencilWrite=true;m.stencilRef=1;m.stencilFunc=THREE.AlwaysStencilFunc;m.stencilZPass=THREE.ReplaceStencilOp;m.userData.drone=1;return m}
 function noOver(m){if(m.userData&&m.userData.drone)return m;m.stencilWrite=true;m.stencilRef=1;m.stencilWriteMask=0;m.stencilFunc=THREE.NotEqualStencilFunc;m.stencilFail=m.stencilZFail=m.stencilZPass=THREE.KeepStencilOp;return m}
-function applyQ(){const L=QL[QLV];renderer.setPixelRatio(effPR());resize();if(!B)return;if(B.sun){B.sun.castShadow=L.sh>0;if(L.sh&&B.sun.shadow.mapSize.x!==L.sh){B.sun.shadow.mapSize.set(L.sh,L.sh);if(B.sun.shadow.map){B.sun.shadow.map.dispose();B.sun.shadow.map=null}}}(B.dense||[]).forEach(d=>d.im.count=Math.floor(d.n*L.dens))}
+function applyQ(){const L=QL[QLV];renderer.setPixelRatio(effPR());resize();if(!B)return;if(B.sun){B.sun.castShadow=L.sh>0;if(L.sh&&B.sun.shadow.mapSize.x!==L.sh){B.sun.shadow.mapSize.set(L.sh,L.sh);if(B.sun.shadow.map){B.sun.shadow.map.dispose();B.sun.shadow.map=null}}}(B.dense||[]).forEach(d=>d.im.count=Math.floor(d.n*L.dens));
+ // at the lower levels the spinning blades are drawn by the blur disc alone (saves ~70 draw calls)
+ if(typeof drones!=='undefined')drones.forEach(d=>d.m.props.forEach(q=>q.p.children.forEach(c=>{if(c.material!==DM.blur)c.visible=QLV<2})))}
 let perfT=0,perfN=0,perfS=0,perfWarm=0;
 function perfWatch(raw){if((state!=='play'&&state!=='countdown')||document.hidden){perfWarm=0;return}perfWarm+=raw;if(perfWarm<1)return;raw=Math.min(raw,.25);perfS+=raw;perfN++;perfT+=raw;if(perfT<1.5)return;const avg=perfS/perfN;perfT=perfS=perfN=0;
  if(avg>1/45&&QLV<QL.length-1){QLV=Math.min(QL.length-1,QLV+(avg>1/28?2:1));applyQ();try{localStorage.setItem('pp-q',QLV)}catch(e){}}else if(avg<1/100&&QLV>(IOS_DEV?2:LOWEND?1:0)){QLV--;applyQ();try{localStorage.setItem('pp-q',QLV)}catch(e){}}}
@@ -954,9 +956,10 @@ function buildWorld(){
  B.bases.forEach(buildBase);
  mergeStatic(B.scene);
  B.scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(m.transparent)noOver(m)})});
- drawMiniBg();setupMatch();applyQ();
+ drawMiniBg();setupMatch();applyQ();try{renderer.compile(B.scene,camera)}catch(e){}
 }
 /* ---------- merge static meshes: thousands of draw calls become a few dozen (big win on Chromebooks, phones and iPads) ---------- */
+function matSig(m){const u=t=>t?t.uuid:'-',c=x=>x&&x.getHexString?x.getHexString():'-';return [m.type,c(m.color),c(m.emissive),m.emissiveIntensity,m.roughness,m.metalness,u(m.map),u(m.bumpMap),m.bumpScale,u(m.normalMap),u(m.roughnessMap),u(m.emissiveMap),u(m.alphaMap),m.envMapIntensity,m.side,m.vertexColors,m.flatShading,m.fog,m.toneMapped,m.stencilWrite,m.alphaTest,m.opacity,m.wireframe,m.depthWrite,m.depthTest,m.polygonOffset].join(',')}
 function mergeStatic(scene){
  scene.updateMatrixWorld(true);
  const skip=new Set(),mark=o=>o.traverse(c=>skip.add(c));
@@ -967,7 +970,7 @@ function mergeStatic(scene){
  // anything an updater moves is dynamic: run the updaters twice and see which world matrices change
  const before=cand.map(o=>o.matrixWorld.clone());try{B.upd.forEach(f=>f(1.37,.016));B.upd.forEach(f=>f(6.11,.016))}catch(e){}scene.updateMatrixWorld(true);
  const groups=new Map();cand.forEach((o,i)=>{if(!o.matrixWorld.equals(before[i]))return;const g=o.geometry,names=Object.keys(g.attributes).sort();
-  const key=o.material.uuid+'|'+o.castShadow+'|'+o.receiveShadow+'|'+names.map(n=>n+g.attributes[n].itemSize).join();(groups.get(key)||groups.set(key,[]).get(key)).push(o)});
+  const key=matSig(o.material)+'|'+o.castShadow+'|'+o.receiveShadow+'|'+names.map(n=>n+g.attributes[n].itemSize).join();(groups.get(key)||groups.set(key,[]).get(key)).push(o)});
  const nm=new THREE.Matrix3(),v=new THREE.Vector3();let merged=0;
  for(const list of groups.values()){if(list.length<2)continue;const g0=list[0].geometry,names=Object.keys(g0.attributes);
   let nv=0,ni=0;list.forEach(o=>{const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count});
@@ -1143,7 +1146,7 @@ function endGame(){state='over';$('#banner').innerHTML='';const o=order(),mx=Mat
  $('#wintxt').textContent=top>1?'Draw':(scores[0]===mx?'Your team wins':`${TEAMS[o[scores.indexOf(mx)]].n} wins`);$('#wintxt').style.color=top>1?'#fff':TEAMS[o[scores.indexOf(mx)]].css;
  const rows=o.map((ci,ti)=>({ci,ti,s:scores[ti]})).sort((a,b)=>b.s-a.s);$('#rows').innerHTML=rows.map(r=>`<div class="row" style="--c:${TEAMS[r.ci].css}"><span>${TEAMS[r.ci].n}</span><i><b style="width:${mx?r.s/mx*100:0}%"></b></i><em>${r.s}</em></div>`).join('');
  $('#results').hidden=false;sfx(top===1&&scores[0]===mx?'win':'lose')}
-function pause(on){if(on&&state!=='countdown'&&state!=='play'&&state!=='captured')return;if(on){pState=state;state='paused';$('#pause').hidden=false}else if(state==='paused'){state=pState;$('#pause').hidden=true;last=performance.now()}}
+function pause(on){if(on&&state!=='countdown'&&state!=='play'&&state!=='captured')return;if(on){pState=state;state='paused';$('#pause').hidden=false;$('#perfinfo').textContent=`Graphics level ${QLV+1} of ${QL.length} · ${Math.round(fpsS)} fps`}else if(state==='paused'){state=pState;$('#pause').hidden=true;last=performance.now()}}
 let pState='play';
 
 /* ---------- input ---------- */
@@ -1179,9 +1182,9 @@ if(IS_TOUCH){document.body.classList.add('touch');$('#pausehint').textContent='T
  addEventListener('resize',()=>{if(sid===null)home()});setTimeout(home,50);
  document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 }
-let rotDismiss=false;$('#rotok').onclick=()=>{rotDismiss=true;$('#rotate').hidden=true};
+let rotDismiss=false,rotPaused=false;$('#rotok').onclick=()=>{rotDismiss=true;$('#rotate').hidden=true;if(rotPaused&&state==='paused')pause(false);rotPaused=false};
 function touchUI(){if(!IS_TOUCH)return;const inGame=state!=='menu'&&$('#results').hidden;if($('#touch').hidden!==!inGame)$('#touch').hidden=!inGame;const portrait=innerHeight>innerWidth*1.05;const showRot=inGame&&portrait&&!rotDismiss;
- if(showRot&&$('#rotate').hidden){$('#rotate').hidden=false;if(state==='play'||state==='countdown')pause(true)}else if(!showRot&&!$('#rotate').hidden)$('#rotate').hidden=true;
+ if(showRot&&$('#rotate').hidden){$('#rotate').hidden=false;if(state==='play'||state==='countdown'){pause(true);$('#pause').hidden=true;rotPaused=true}}else if(!showRot&&!$('#rotate').hidden){$('#rotate').hidden=true;if(rotPaused&&state==='paused')pause(false);rotPaused=false}
  const d=player;if(d){const k=d.dashCd<=0?1:1-d.dashCd/2;setS('#tDashFill','height',(Math.max(0,Math.min(1,k))*100).toFixed(0)+'%')}}
 fsButtons();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude|anthropic/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -1212,7 +1215,8 @@ $('#start').onclick=startGame;$('#resume').onclick=()=>pause(false);$('#quit').o
 
 /* ---------- loop ---------- */
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);const raw=(now-last)/1000;let dt=Math.min(.05,raw);last=now;perfWatch(raw);if(state==='paused'){renderer.render(B.scene,camera);return}t+=dt;B.uT.value=t;
+let fpsS=60;
+function loop(now){requestAnimationFrame(loop);const raw=(now-last)/1000;let dt=Math.min(.05,raw);last=now;perfWatch(raw);if(raw>0&&raw<1)fpsS+=(1/raw-fpsS)*.03;if(state==='paused'){touchUI();renderer.render(B.scene,camera);return}t+=dt;B.uT.value=t;
  B.upd.forEach(f=>f(t,dt));if(B.sea)B.sea.update(dt,state==='play');
  if(state==='countdown'){cd-=dt;const n=Math.ceil(cd);if(n!==lastCd&&n>0){lastCd=n;banner(String(n),'Get ready','#fff');sfx('beep')}if(cd<=0){state='play';goT=.8;banner('GO!','Capture the enemy flag','#fff');sfx('go')}drones.forEach(d=>{d.tiltX*=.9;d.tiltZ*=.9})}
  else if(state==='play'){sim(dt);timeLeft-=dt;if(goT>0){goT-=dt;if(goT<=0)$('#banner').innerHTML=''}if(timeLeft<=0){timeLeft=0;endGame()}}
