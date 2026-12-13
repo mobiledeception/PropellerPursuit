@@ -104,22 +104,23 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 #stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:radial-gradient(rgba(255,255,255,.08),rgba(12,14,22,.35));pointer-events:none;opacity:.55;transition:opacity .15s}
 #stick.act{opacity:1}
 #knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 4px 14px rgba(0,0,0,.4)}
-#tbtns{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:12px;align-items:end}
+#tbtns{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto auto;gap:12px;align-items:end}
 #tUp,#tDown{width:64px;height:64px;border-radius:50%;font-size:22px}
-#tUp{grid-column:1;grid-row:1}#tDown{grid-column:1;grid-row:2}
-#tDash{grid-column:2;grid-row:1/3;width:92px;height:92px;border-radius:50%;font-size:17px;letter-spacing:1px;position:relative;overflow:hidden}
+#tUp{grid-column:1;grid-row:2}#tDown{grid-column:1;grid-row:3}#tPause{grid-column:2;grid-row:1;justify-self:center;width:52px;height:52px;border-radius:50%;font-size:16px}
+#tDash{grid-column:2;grid-row:2/4;width:92px;height:92px;border-radius:50%;font-size:17px;letter-spacing:1px;position:relative;overflow:hidden}
 #tDash i{position:absolute;left:0;right:0;bottom:0;background:var(--acc);opacity:.55;height:100%;transition:height .1s}
 #tDash span{position:relative}
 #ttop{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px}
 #ttop button{height:40px;min-width:44px;padding:0 10px;border-radius:12px;font-size:13px}
 body.touch #hud #dash{display:none}
-body.touch #mini{bottom:auto;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:104px;height:104px}
+body.touch #mini,body.touch #tCam{display:none}
 body.touch #alt{left:calc(12px + env(safe-area-inset-left));bottom:auto;top:calc(60px + env(safe-area-inset-top));transform:scale(.85);transform-origin:top left}
 body.touch #top{top:calc(6px + env(safe-area-inset-top))}
 body.touch .ctl{display:none}
 .panel{padding-left:max(28px,env(safe-area-inset-left));padding-bottom:max(22px,env(safe-area-inset-bottom))}
 #iosfs .card{width:min(560px,94vw)}.card h2{white-space:normal}
 #rotate,#iosfs{z-index:60}
+body.touch .panel,body.touch .over{backdrop-filter:none;-webkit-backdrop-filter:none}body.touch .panel{background:rgba(12,14,22,.9)}body.touch .over{background:rgba(5,6,10,.72)}
 @media(max-height:520px){.card{padding:16px 20px}.card h2{font-size:26px;margin-bottom:8px}#iosfs p{font-size:14px}.howto{font-size:14px;margin:6px 0 10px}.howto li{margin:3px 0}.logo{width:min(96px,30%)}.panel{width:min(540px,60%)}#start{position:sticky;bottom:4px;z-index:2}.lede{display:none}h2{margin:10px 0 6px}#start{min-height:48px;font-size:20px}.panel{padding-top:12px}}
 #fsbtn{margin-top:10px;width:100%;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-weight:700}
 .howto{text-align:left;margin:0 0 16px;padding-left:22px;line-height:1.5;color:#dfe3ea}.howto li{margin:6px 0}
@@ -158,8 +159,8 @@ body.touch .ctl{display:none}
 
 <div id="touch" hidden>
   <div id="stickzone"></div><div id="stick"><div id="knob"></div></div>
-  <div id="ttop"><button id="tPause" aria-label="Pause">II</button><button id="tCam" aria-label="Switch camera">CAM</button><button id="tFs" aria-label="Full screen" hidden>⛶</button></div>
-  <div id="tbtns"><button id="tUp" aria-label="Fly up">▲</button><button id="tDown" aria-label="Fly down">▼</button><button id="tDash" aria-label="Dash"><i id="tDashFill"></i><span>DASH</span></button></div>
+  <div id="ttop"><button id="tCam" aria-label="Switch camera" hidden>CAM</button><button id="tFs" aria-label="Full screen" hidden>⛶</button></div>
+  <div id="tbtns"><button id="tPause" aria-label="Pause">II</button><button id="tUp" aria-label="Fly up">▲</button><button id="tDown" aria-label="Fly down">▼</button><button id="tDash" aria-label="Dash"><i id="tDashFill"></i><span>DASH</span></button></div>
 </div>
 <div class="over" id="rotate" hidden>
   <div class="card"><h2>Turn your phone sideways</h2><p style="color:var(--mut);margin:-4px 0 16px">Propeller Pursuit plays best in landscape.</p><div class="btns"><button class="alt" id="rotok">Play in portrait</button></div></div>
@@ -945,7 +946,7 @@ function buildBase(b,i){const col=TEAMS[order()[i]].c;const sc=B.scene;
 function order(){const o=[cfg.color];for(let i=0;i<4&&o.length<cfg.teams;i++)if(i!==cfg.color)o.push(i);return o}
 
 function disposeWorld(w){w.scene.traverse(o=>{if(o.geometry&&!(o.geometry.userData&&o.geometry.userData.keep))o.geometry.dispose();const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(m.userData&&m.userData.keep)return;['map','emissiveMap'].forEach(k=>{if(m[k]&&!(m[k].userData&&m[k].userData.keep))m[k].dispose()});m.dispose()})});if(w.envRT)w.envRT.dispose()}
-function buildWorld(){
+function buildWorld(){builtSig=worldSig();clearTimeout(cfgTimer);
  if(B)disposeWorld(B);
  const scene=new THREE.Scene();
  B={scene,sea:null,cols:[],upd:[],hideTop:[],fade:[],bases:basesFor(cfg.teams),uT:{value:0},wallH:22,maxY:15,camMax:60};
@@ -1125,7 +1126,7 @@ let lastHud='';
 const TXT=new Map();function setT(id,v){if(TXT.get(id)!==v){TXT.set(id,v);$(id).textContent=v}}function setS(id,k,v){const key=id+k;if(TXT.get(key)!==v){TXT.set(key,v);$(id).style[k]=v}}let hudN=0;
 function hud(){const m=Math.max(0,Math.ceil(timeLeft)),s=`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;setT('#clock',s);
  flags.forEach((f,i)=>{setT('#sc'+i,String(scores[i]));setT('#fs'+i,f.state==='home'?'flag home':f.state==='dropped'?'flag dropped':(f.carrier.isPlayer?'you have it':'flag taken'))});
- setS('#altbar','height',(clamp((player.y-MINY)/(B.maxY-MINY),0,1)*100).toFixed(0)+'%');setT('#alttxt',Math.round(player.y)+' m');const r=player.dashCd<=0;setS('#dashbar','width',(r?100:100*(1-player.dashCd/DASH_CD)).toFixed(0)+'%');setT('#dashtxt',r?'ready':player.dashCd.toFixed(1)+'s');if(!(IS_TOUCH&&(++hudN&1)))drawMini()}
+ setS('#altbar','height',(clamp((player.y-MINY)/(B.maxY-MINY),0,1)*100).toFixed(0)+'%');setT('#alttxt',Math.round(player.y)+' m');const r=player.dashCd<=0;setS('#dashbar','width',(r?100:100*(1-player.dashCd/DASH_CD)).toFixed(0)+'%');setT('#dashtxt',r?'ready':player.dashCd.toFixed(1)+'s');if(!IS_TOUCH)drawMini()}
 function feed(txt,ti){return;const el=document.createElement('div');el.textContent=txt;el.style.setProperty('--c',TEAMS[order()[ti]].css);$('#feed').prepend(el);while($('#feed').children.length>4)$('#feed').lastChild.remove();setTimeout(()=>{el.style.opacity=0},3500);setTimeout(()=>el.remove(),4200)}
 function banner(txt,sub,color){const b=$('#banner');b.style.color=color||'#fff';b.innerHTML='';b.append(document.createTextNode(txt));if(sub){const s=document.createElement('small');s.textContent=sub;s.style.color='#fff';b.append(s)}b.style.transform='scale(1.15)';requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.transform='scale(1)'))}
 
@@ -1178,7 +1179,7 @@ if(IS_TOUCH){document.body.classList.add('touch');$('#pausehint').textContent='T
  const hold=(id,k)=>{const b=$(id),on=v=>{TC[k]=v;b.classList.toggle('on',v)};b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);on(true);e.preventDefault()});['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,()=>on(false)))};
  hold('#tUp','up');hold('#tDown','down');
  $('#tDash').addEventListener('pointerdown',e=>{if(state==='play')dashReq=true;$('#tDash').classList.add('on');e.preventDefault()});['pointerup','pointercancel'].forEach(t=>$('#tDash').addEventListener(t,()=>$('#tDash').classList.remove('on')));
- $('#tPause').onclick=()=>{state==='paused'?pause(false):pause(true)};$('#tCam').onclick=()=>{if(state!=='menu')camMode^=1};
+ $('#tPause').onclick=()=>{state==='paused'?pause(false):pause(true)};
  addEventListener('resize',()=>{if(sid===null)home()});setTimeout(home,50);
  document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 }
@@ -1195,7 +1196,7 @@ const KN={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ShiftLe
 const kname=c=>KN[c]||c.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Num ');
 let listen=null;
 function renderKeys(){$('#krows').innerHTML=ACTS.map(([a,l])=>`<div class="krow"><span>${l}</span><button type="button" data-a="${a}" class="${listen===a?'on':''}">${listen===a?'Press a key':kname(K[a])}</button></div>`).join('');
- const k=a=>`<kbd>${kname(K[a])}</kbd>`;$('#legend').innerHTML=IS_TOUCH?[['<kbd>Left thumb</kbd>','drag to fly and turn'],['<kbd>▲</kbd><kbd>▼</kbd>','up/down'],['<kbd>DASH</kbd>','dash'],['<kbd>II</kbd>','pause'],['<kbd>CAM</kbd>','camera']].map(([a,b])=>`<span class="li">${a}<span>${b}</span></span>`).join(''):[[k('fwd'),'forward'],[k('back'),'back'],[k('left')+k('right'),'turn'],[k('up')+k('down'),'up/down'],[k('dash'),'dash'],['<kbd>C</kbd>','camera'],['<kbd>Space</kbd>','pause'],['<kbd>M</kbd>','sound']].map(([a,b])=>`<span class="li">${a}<span>${b}</span></span>`).join('')}
+ const k=a=>`<kbd>${kname(K[a])}</kbd>`;$('#legend').innerHTML=IS_TOUCH?[['<kbd>Left thumb</kbd>','drag to fly and turn'],['<kbd>▲</kbd><kbd>▼</kbd>','up/down'],['<kbd>DASH</kbd>','dash'],['<kbd>II</kbd>','pause']].map(([a,b])=>`<span class="li">${a}<span>${b}</span></span>`).join(''):[[k('fwd'),'forward'],[k('back'),'back'],[k('left')+k('right'),'turn'],[k('up')+k('down'),'up/down'],[k('dash'),'dash'],['<kbd>C</kbd>','camera'],['<kbd>Space</kbd>','pause'],['<kbd>M</kbd>','sound']].map(([a,b])=>`<span class="li">${a}<span>${b}</span></span>`).join('')}
 function bindKey(code){if(code==='Escape'){listen=null;$('#knote').textContent='';renderKeys();return}if(RES.includes(code)){$('#knote').textContent=`${kname(code)} is reserved. Pick another key.`;return}
  const other=Object.keys(K).find(a=>K[a]===code&&a!==listen);if(other)K[other]=K[listen];K[listen]=code;$('#knote').textContent=other?`Swapped with ${ACTS.find(x=>x[0]===other)[1]}.`:'';listen=null;try{localStorage.setItem('pp-keys',JSON.stringify(K))}catch(e){}renderKeys()}
 $('#krows').onclick=e=>{const b=e.target.closest('button');if(!b)return;listen=b.dataset.a;$('#knote').textContent='Press the new key, or Esc to cancel.';renderKeys()};
@@ -1205,12 +1206,17 @@ $('#kreset').onclick=()=>{Object.assign(K,DEFK);listen=null;try{localStorage.set
 renderKeys();
 
 /* ---------- menu ---------- */
-function seg(id,vals,key,label){const el=$(id);el.innerHTML=vals.map(v=>`<button type="button" data-v="${v}" aria-pressed="${cfg[key]===v}">${label?label(v):v}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=+b.dataset.v;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));onCfg()}}
+function seg(id,vals,key,label){const el=$(id);el.innerHTML=vals.map(v=>`<button type="button" data-v="${v}" aria-pressed="${cfg[key]===v}">${label?label(v):v}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=+b.dataset.v;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));onCfg(key)}}
 seg('#envs',[0,1,2,3,4],'env',v=>ENVS[v].n);seg('#diff',[0,1,2,3],'diff',v=>v===1?'Med<span class="lg">ium</span>':DIFF[v].n);
 seg('#mins',[1,3,5],'mins',v=>v+' min');seg('#teams',[2,3,4],'teams');seg('#per',[2,3,4,5],'per');
 $('#colors').innerHTML=TEAMS.map((c,i)=>`<button type="button" data-v="${i}" aria-pressed="${i===cfg.color}"><i style="background:${c.css}"></i>${c.n}</button>`).join('');
-$('#colors').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.color=+b.dataset.v;$('#colors').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));onCfg()};
-function onCfg(){document.documentElement.style.setProperty('--acc',TEAMS[cfg.color].css);buildWorld()}
+$('#colors').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.color=+b.dataset.v;$('#colors').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));onCfg('color')};
+// menu taps feel instant: the button highlights right away, the 3D preview rebuilds after the screen updates,
+// options that don't change the preview (match length, difficulty) never rebuild, and quick taps are combined
+let builtSig='',cfgTimer=0;const worldSig=()=>[cfg.env,cfg.teams,cfg.color,cfg.per].join();
+function onCfg(key){document.documentElement.style.setProperty('--acc',TEAMS[cfg.color].css);if(worldSig()===builtSig)return;
+ clearTimeout(cfgTimer);const go=()=>{if(state!=='menu'||worldSig()===builtSig)return;buildWorld()};
+ if(key===undefined){go();return}cfgTimer=setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(go)),key==='env'?0:350)}
 $('#start').onclick=startGame;$('#resume').onclick=()=>pause(false);$('#quit').onclick=toMenu;$('#restart').onclick=()=>{$('#pause').hidden=true;startGame()};$('#again').onclick=startGame;$('#tomenu').onclick=toMenu;
 
 /* ---------- loop ---------- */
