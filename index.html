@@ -101,7 +101,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 #touch button{pointer-events:auto;touch-action:none;border:1px solid rgba(255,255,255,.28);background:rgba(12,14,22,.55);color:#fff;font:800 15px "Chakra Petch",Manrope,sans-serif}
 #touch button.on{background:rgba(255,255,255,.35)}
 #stickzone{position:absolute;left:0;bottom:0;width:46%;height:72%;pointer-events:auto;touch-action:none}
-#stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:radial-gradient(rgba(255,255,255,.08),rgba(12,14,22,.35));pointer-events:none;opacity:.55;transition:opacity .15s}
+#stick{position:absolute;width:132px;height:132px;left:calc(18px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));border-radius:50%;border:2px solid rgba(255,255,255,.3);background:radial-gradient(rgba(255,255,255,.08),rgba(12,14,22,.35));pointer-events:none;opacity:.55;transition:opacity .15s}
 #stick.act{opacity:1}
 #knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #tbtns{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:12px;align-items:end}
@@ -114,13 +114,13 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 #ttop button{height:40px;min-width:44px;padding:0 10px;border-radius:12px;font-size:13px}
 body.touch #hud #dash{display:none}
 body.touch #mini,body.touch #tCam{display:none}
-body.touch #alt{left:calc(12px + env(safe-area-inset-left));bottom:auto;top:calc(60px + env(safe-area-inset-top));transform:scale(.85);transform-origin:top left}
+body.touch #alt{left:auto;top:auto;right:calc(196px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));transform:scale(.85);transform-origin:bottom right}
 body.touch #top{top:calc(6px + env(safe-area-inset-top))}
 body.touch .ctl{display:none}
 .panel{padding-left:max(28px,env(safe-area-inset-left));padding-bottom:max(22px,env(safe-area-inset-bottom))}
 #iosfs .card{width:min(560px,94vw)}.card h2{white-space:normal}
 #rotate,#iosfs{z-index:60}
-@media(orientation:portrait){body.touch #ttop{left:auto;right:calc(12px + env(safe-area-inset-right))}body.touch #stick{width:116px;height:116px;margin:-58px 0 0 -58px}}
+@media(orientation:portrait){body.touch #ttop{left:auto;right:calc(12px + env(safe-area-inset-right))}body.touch #stick{width:116px;height:116px;bottom:calc(30px + env(safe-area-inset-bottom))}}
 body.touch .panel,body.touch .over{backdrop-filter:none;-webkit-backdrop-filter:none}body.touch .panel{background:rgba(12,14,22,.9)}body.touch .over{background:rgba(5,6,10,.72)}
 @media(max-height:520px){.card{padding:16px 20px}.card h2{font-size:26px;margin-bottom:8px}#iosfs p{font-size:14px}.howto{font-size:14px;margin:6px 0 10px}.howto li{margin:3px 0}.logo{width:min(96px,30%)}.panel{width:min(540px,60%)}#start{position:sticky;bottom:4px;z-index:2}.lede{display:none}h2{margin:10px 0 6px}#start{min-height:48px;font-size:20px}.panel{padding-top:12px}}
 #fsbtn{margin-top:10px;width:100%;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-weight:700}
@@ -1148,7 +1148,7 @@ function endGame(){state='over';$('#banner').innerHTML='';const o=order(),mx=Mat
  $('#wintxt').textContent=top>1?'Draw':(scores[0]===mx?'Your team wins':`${TEAMS[o[scores.indexOf(mx)]].n} wins`);$('#wintxt').style.color=top>1?'#fff':TEAMS[o[scores.indexOf(mx)]].css;
  const rows=o.map((ci,ti)=>({ci,ti,s:scores[ti]})).sort((a,b)=>b.s-a.s);$('#rows').innerHTML=rows.map(r=>`<div class="row" style="--c:${TEAMS[r.ci].css}"><span>${TEAMS[r.ci].n}</span><i><b style="width:${mx?r.s/mx*100:0}%"></b></i><em>${r.s}</em></div>`).join('');
  $('#results').hidden=false;sfx(top===1&&scores[0]===mx?'win':'lose')}
-function pause(on){if(on&&state!=='countdown'&&state!=='play'&&state!=='captured')return;if(on){pState=state;state='paused';$('#pause').hidden=false;$('#perfinfo').textContent=`Graphics level ${QLV+1} of ${QL.length} · ${Math.round(fpsS)} fps`}else if(state==='paused'){state=pState;$('#pause').hidden=true;last=performance.now()}}
+function pause(on){if(on&&state!=='countdown'&&state!=='play'&&state!=='captured')return;if(on){pState=state;state='paused';$('#pause').hidden=false;$("#perfinfo").textContent=`Build 12 · Graphics level ${QLV+1} of ${QL.length} · ${Math.round(fpsS)} fps`}else if(state==='paused'){state=pState;$('#pause').hidden=true;last=performance.now()}}
 let pState='play';
 
 /* ---------- input ---------- */
@@ -1173,11 +1173,11 @@ $('#fsbtn').onclick=goFull;$('#tFs').onclick=goFull;$('#iosok').onclick=()=>{$('
 let stickHome=null;
 if(IS_TOUCH){document.body.classList.add('touch');$('#pausehint').textContent='Tap Resume to keep flying';
  const zone=$('#stickzone'),stick=$('#stick'),knob=$('#knob'),R0=56;let sid=null,ox=0,oy=0;
- // fixed joystick: 18 px from the left edge (DASH's margin on the right), centered on the gap between the ▲ and ▼ buttons
- const home=()=>{const sal=Math.max(0,$('#sap').getBoundingClientRect().left),u=$('#tUp').getBoundingClientRect(),d=$('#tDown').getBoundingClientRect();
-  ox=sal+18+(innerHeight>innerWidth?58:66);oy=u.height?(u.bottom+d.top)/2:innerHeight-18-76;stick.style.left=ox+'px';stick.style.top=oy+'px';knob.style.transform='';stick.classList.remove('act')};
+ // fixed joystick: placed by CSS (18 px from the left edge like DASH on the right, centered on the gap between ▲ and ▼); JS only reads its center
+ const center=()=>{const b=stick.getBoundingClientRect();ox=b.left+b.width/2;oy=b.top+b.height/2};
+ const home=()=>{center();knob.style.transform='';stick.classList.remove('act')};
  const mv=(x,y)=>{let dx=x-ox,dy=y-oy;const d=Math.hypot(dx,dy);if(d>R0){dx*=R0/d;dy*=R0/d}knob.style.transform=`translate(${dx}px,${dy}px)`;const dz=v=>Math.abs(v)<.14?0:(v-Math.sign(v)*.14)/.86;TC.x=dz(dx/R0);TC.y=dz(dy/R0)};
- zone.addEventListener('pointerdown',e=>{if(sid!==null||Math.hypot(e.clientX-ox,e.clientY-oy)>120)return;sid=e.pointerId;zone.setPointerCapture(sid);stick.classList.add('act');mv(e.clientX,e.clientY);e.preventDefault()});
+ zone.addEventListener('pointerdown',e=>{center();if(sid!==null||Math.hypot(e.clientX-ox,e.clientY-oy)>120)return;sid=e.pointerId;zone.setPointerCapture(sid);stick.classList.add('act');mv(e.clientX,e.clientY);e.preventDefault()});
  zone.addEventListener('pointermove',e=>{if(e.pointerId===sid){mv(e.clientX,e.clientY);e.preventDefault()}});
  const up=e=>{if(e.pointerId!==sid)return;sid=null;TC.x=TC.y=0;home()};zone.addEventListener('pointerup',up);zone.addEventListener('pointercancel',up);
  const hold=(id,k)=>{const b=$(id),on=v=>{TC[k]=v;b.classList.toggle('on',v)};b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);on(true);e.preventDefault()});['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,()=>on(false)))};
@@ -1188,7 +1188,7 @@ if(IS_TOUCH){document.body.classList.add('touch');$('#pausehint').textContent='T
  document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 }
 let rotDismiss=false,rotPaused=false;$('#rotok').onclick=()=>{rotDismiss=true;$('#rotate').hidden=true;if(rotPaused&&state==='paused')pause(false);rotPaused=false};
-let altN=0;function touchUI(){if(!IS_TOUCH)return;if(!(altN++%20)&&!$('#touch').hidden){const port=innerHeight>innerWidth,tb=$('#top').getBoundingClientRect().bottom;setS('#ttop','top',port?Math.round(tb+8)+'px':'');const u=$('#tUp').getBoundingClientRect(),dn=$('#tDown').getBoundingClientRect(),al=$('#alt').getBoundingClientRect();if(u.height&&al.height){setS('#alt','left',Math.round(u.left-10-al.width)+'px');setS('#alt','top',Math.round((u.top+dn.bottom)/2-al.height/2)+'px')}}const inGame=state!=='menu'&&$('#results').hidden;if($('#touch').hidden!==!inGame){$('#touch').hidden=!inGame;if(inGame&&stickHome)stickHome()}const portrait=innerHeight>innerWidth*1.05;const showRot=inGame&&portrait&&!rotDismiss;
+let altN=0;function touchUI(){if(!IS_TOUCH)return;if(!(altN++%20)&&!$('#touch').hidden){const port=innerHeight>innerWidth,tb=$('#top').getBoundingClientRect().bottom;setS('#ttop','top',port?Math.round(tb+8)+'px':'');}const inGame=state!=='menu'&&$('#results').hidden;if($('#touch').hidden!==!inGame){$('#touch').hidden=!inGame;if(inGame&&stickHome)stickHome()}const portrait=innerHeight>innerWidth*1.05;const showRot=inGame&&portrait&&!rotDismiss;
  if(showRot&&$('#rotate').hidden){$('#rotate').hidden=false;if(state==='play'||state==='countdown'){pause(true);$('#pause').hidden=true;rotPaused=true}}else if(!showRot&&!$('#rotate').hidden){$('#rotate').hidden=true;if(rotPaused&&state==='paused')pause(false);rotPaused=false}
  const d=player;if(d){const k=d.dashCd<=0?1:1-d.dashCd/2;setS('#tDashFill','height',(Math.max(0,Math.min(1,k))*100).toFixed(0)+'%')}}
 fsButtons();
