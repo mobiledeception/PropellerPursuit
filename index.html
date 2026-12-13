@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--acc:#ff3b30;--ink:#f4f5f7;--mut:#a9afbd;--glass:rgba(12,14,22,.78)}
+:root{--sal:env(safe-area-inset-left);color-scheme:dark;--acc:#ff3b30;--ink:#f4f5f7;--mut:#a9afbd;--glass:rgba(12,14,22,.78)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0c12;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -104,10 +104,10 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 #stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:radial-gradient(rgba(255,255,255,.08),rgba(12,14,22,.35));pointer-events:none;opacity:.55;transition:opacity .15s}
 #stick.act{opacity:1}
 #knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 4px 14px rgba(0,0,0,.4)}
-#tbtns{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto auto;gap:12px;align-items:end}
+#tbtns{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:12px;align-items:end}
 #tUp,#tDown{width:64px;height:64px;border-radius:50%;font-size:22px}
-#tUp{grid-column:1;grid-row:2}#tDown{grid-column:1;grid-row:3}#tPause{grid-column:2;grid-row:1;justify-self:center;width:52px;height:52px;border-radius:50%;font-size:16px}
-#tDash{grid-column:2;grid-row:2/4;width:92px;height:92px;border-radius:50%;font-size:17px;letter-spacing:1px;position:relative;overflow:hidden}
+#tUp{grid-column:1;grid-row:1}#tDown{grid-column:1;grid-row:2}#tPause{position:absolute;right:20px;bottom:104px;width:52px;height:52px;border-radius:50%;font-size:16px}
+#tDash{grid-column:2;grid-row:1/3;width:92px;height:92px;border-radius:50%;font-size:17px;letter-spacing:1px;position:relative;overflow:hidden}
 #tDash i{position:absolute;left:0;right:0;bottom:0;background:var(--acc);opacity:.55;height:100%;transition:height .1s}
 #tDash span{position:relative}
 #ttop{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px}
@@ -120,6 +120,7 @@ body.touch .ctl{display:none}
 .panel{padding-left:max(28px,env(safe-area-inset-left));padding-bottom:max(22px,env(safe-area-inset-bottom))}
 #iosfs .card{width:min(560px,94vw)}.card h2{white-space:normal}
 #rotate,#iosfs{z-index:60}
+@media(orientation:portrait){body.touch #ttop{left:auto;right:calc(12px + env(safe-area-inset-right))}}
 body.touch .panel,body.touch .over{backdrop-filter:none;-webkit-backdrop-filter:none}body.touch .panel{background:rgba(12,14,22,.9)}body.touch .over{background:rgba(5,6,10,.72)}
 @media(max-height:520px){.card{padding:16px 20px}.card h2{font-size:26px;margin-bottom:8px}#iosfs p{font-size:14px}.howto{font-size:14px;margin:6px 0 10px}.howto li{margin:3px 0}.logo{width:min(96px,30%)}.panel{width:min(540px,60%)}#start{position:sticky;bottom:4px;z-index:2}.lede{display:none}h2{margin:10px 0 6px}#start{min-height:48px;font-size:20px}.panel{padding-top:12px}}
 #fsbtn{margin-top:10px;width:100%;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-weight:700}
@@ -1084,7 +1085,7 @@ function sim(dt){
    if(d.team===f.team){if(f.state==='dropped'){f.state='home';f.pos.set(B.bases[f.team].x,0,B.bases[f.team].z);feed(`${who(d)} returned the ${tName(f.team)} flag`,f.team);if(d.isPlayer)sfx('ret');break}}
    else if(d.carry===null&&d.pickCd<=0){f.state='carried';f.carrier=d;d.carry=f.team;feed(`${who(d)} grabbed the ${tName(f.team)} flag`,d.team);sfx(d.isPlayer||f.team===0?'grab':'');break}}}
  for(const d of drones){if(d.carry===null)continue;const b=B.bases[d.team];if(Math.hypot(d.pos.x-b.x,d.pos.z-b.z)<4.6&&d.y<9){scores[d.team]++;const ft=d.carry;d.carry=null;flags[ft].state='home';
-  state='captured';capT=2.4;banner(`${d.isPlayer?'You':tName(d.team)} captured!`,`${tName(d.team)} ${scores[d.team]} · resetting to start positions`,TEAMS[order()[d.team]].css);sfx(d.team===0?'win':'lose');feed(`${who(d)} captured the ${tName(ft)} flag`,d.team);break}}
+  state='captured';capT=2.4;banner(`${d.isPlayer?'You':tName(d.team)} captured!`,`${tName(d.team)} ${scores[d.team]}`,TEAMS[order()[d.team]].css);sfx(d.team===0?'win':'lose');feed(`${who(d)} captured the ${tName(ft)} flag`,d.team);break}}
 }
 
 /* ---------- visuals per frame ---------- */
@@ -1169,9 +1170,10 @@ function goFull(){if(FS_OK){const el=document.documentElement,rq=el.requestFulls
 function fsButtons(){const show=IS_TOUCH&&!STANDALONE&&!isFs()&&(FS_OK||IOS);$('#fsbtn').hidden=!show;$('#tFs').hidden=!show}
 document.addEventListener('fullscreenchange',fsButtons);document.addEventListener('webkitfullscreenchange',fsButtons);
 $('#fsbtn').onclick=goFull;$('#tFs').onclick=goFull;$('#iosok').onclick=()=>{$('#iosfs').hidden=true};
+let stickHome=null;
 if(IS_TOUCH){document.body.classList.add('touch');$('#pausehint').textContent='Tap Resume to keep flying';
  const zone=$('#stickzone'),stick=$('#stick'),knob=$('#knob'),R0=56;let sid=null,ox=0,oy=0;
- const home=()=>{const r=zone.getBoundingClientRect();ox=r.left+Math.max(96,r.width*.32);oy=r.bottom-Math.max(96,innerHeight*.2);stick.style.left=ox+'px';stick.style.top=oy+'px';knob.style.transform='';stick.classList.remove('act')};
+ const home=()=>{const r=zone.getBoundingClientRect(),port=innerHeight>innerWidth;ox=port?r.left+18+66+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sal'))||0):r.left+Math.max(96,r.width*.32);oy=port?r.bottom-18-66:r.bottom-Math.max(96,innerHeight*.2);stick.style.left=ox+'px';stick.style.top=oy+'px';knob.style.transform='';stick.classList.remove('act')};
  const mv=(x,y)=>{let dx=x-ox,dy=y-oy;const d=Math.hypot(dx,dy);if(d>R0){dx*=R0/d;dy*=R0/d}knob.style.transform=`translate(${dx}px,${dy}px)`;const dz=v=>Math.abs(v)<.14?0:(v-Math.sign(v)*.14)/.86;TC.x=dz(dx/R0);TC.y=dz(dy/R0)};
  zone.addEventListener('pointerdown',e=>{if(sid!==null)return;sid=e.pointerId;zone.setPointerCapture(sid);ox=e.clientX;oy=e.clientY;stick.style.left=ox+'px';stick.style.top=oy+'px';stick.classList.add('act');mv(e.clientX,e.clientY);e.preventDefault()});
  zone.addEventListener('pointermove',e=>{if(e.pointerId===sid){mv(e.clientX,e.clientY);e.preventDefault()}});
@@ -1180,11 +1182,11 @@ if(IS_TOUCH){document.body.classList.add('touch');$('#pausehint').textContent='T
  hold('#tUp','up');hold('#tDown','down');
  $('#tDash').addEventListener('pointerdown',e=>{if(state==='play')dashReq=true;$('#tDash').classList.add('on');e.preventDefault()});['pointerup','pointercancel'].forEach(t=>$('#tDash').addEventListener(t,()=>$('#tDash').classList.remove('on')));
  $('#tPause').onclick=()=>{state==='paused'?pause(false):pause(true)};
- addEventListener('resize',()=>{if(sid===null)home()});setTimeout(home,50);
+ addEventListener('resize',()=>{if(sid===null)home()});setTimeout(home,50);stickHome=()=>{if(sid===null)home()};
  document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 }
 let rotDismiss=false,rotPaused=false;$('#rotok').onclick=()=>{rotDismiss=true;$('#rotate').hidden=true;if(rotPaused&&state==='paused')pause(false);rotPaused=false};
-function touchUI(){if(!IS_TOUCH)return;const inGame=state!=='menu'&&$('#results').hidden;if($('#touch').hidden!==!inGame)$('#touch').hidden=!inGame;const portrait=innerHeight>innerWidth*1.05;const showRot=inGame&&portrait&&!rotDismiss;
+let altN=0;function touchUI(){if(!IS_TOUCH)return;if(!(altN++%20)&&!$('#hud').hidden){const port=innerHeight>innerWidth,tb=$('#top').getBoundingClientRect().bottom;setS('#ttop','top',port?Math.round(tb+8)+'px':'');const y=(port?tb:Math.max(tb,$('#ttop').getBoundingClientRect().bottom))+8;setS('#alt','top',Math.round(y)+'px')}const inGame=state!=='menu'&&$('#results').hidden;if($('#touch').hidden!==!inGame){$('#touch').hidden=!inGame;if(inGame&&stickHome)stickHome()}const portrait=innerHeight>innerWidth*1.05;const showRot=inGame&&portrait&&!rotDismiss;
  if(showRot&&$('#rotate').hidden){$('#rotate').hidden=false;if(state==='play'||state==='countdown'){pause(true);$('#pause').hidden=true;rotPaused=true}}else if(!showRot&&!$('#rotate').hidden){$('#rotate').hidden=true;if(rotPaused&&state==='paused')pause(false);rotPaused=false}
  const d=player;if(d){const k=d.dashCd<=0?1:1-d.dashCd/2;setS('#tDashFill','height',(Math.max(0,Math.min(1,k))*100).toFixed(0)+'%')}}
 fsButtons();
