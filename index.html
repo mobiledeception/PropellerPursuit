@@ -160,7 +160,7 @@ body.touch .panel,body.touch .over{backdrop-filter:none;-webkit-backdrop-filter:
 
 <div id="touch" hidden>
   <div id="stickzone"></div><div id="stick"><div id="knob"></div></div>
-  <div id="ttop"><button id="tCam" aria-label="Switch camera" hidden>CAM</button><button id="tFs" aria-label="Full screen" hidden>⛶</button></div>
+  <i id="sap" style="position:fixed;top:0;left:env(safe-area-inset-left);width:0;height:0;pointer-events:none"></i><div id="ttop"><button id="tCam" aria-label="Switch camera" hidden>CAM</button><button id="tFs" aria-label="Full screen" hidden>⛶</button></div>
   <div id="tbtns"><button id="tPause" aria-label="Pause">II</button><button id="tUp" aria-label="Fly up">▲</button><button id="tDown" aria-label="Fly down">▼</button><button id="tDash" aria-label="Dash"><i id="tDashFill"></i><span>DASH</span></button></div>
 </div>
 <div class="over" id="rotate" hidden>
@@ -1174,7 +1174,7 @@ let stickHome=null;
 if(IS_TOUCH){document.body.classList.add('touch');$('#pausehint').textContent='Tap Resume to keep flying';
  const zone=$('#stickzone'),stick=$('#stick'),knob=$('#knob'),R0=56;let sid=null,ox=0,oy=0;
  // fixed joystick: 18 px from the left edge (DASH's margin on the right), centered on the gap between the ▲ and ▼ buttons
- const home=()=>{const sal=Math.max(0,(parseFloat(getComputedStyle($('#alt')).left)||12)-12),u=$('#tUp').getBoundingClientRect(),d=$('#tDown').getBoundingClientRect();
+ const home=()=>{const sal=Math.max(0,$('#sap').getBoundingClientRect().left),u=$('#tUp').getBoundingClientRect(),d=$('#tDown').getBoundingClientRect();
   ox=sal+18+(innerHeight>innerWidth?58:66);oy=u.height?(u.bottom+d.top)/2:innerHeight-18-76;stick.style.left=ox+'px';stick.style.top=oy+'px';knob.style.transform='';stick.classList.remove('act')};
  const mv=(x,y)=>{let dx=x-ox,dy=y-oy;const d=Math.hypot(dx,dy);if(d>R0){dx*=R0/d;dy*=R0/d}knob.style.transform=`translate(${dx}px,${dy}px)`;const dz=v=>Math.abs(v)<.14?0:(v-Math.sign(v)*.14)/.86;TC.x=dz(dx/R0);TC.y=dz(dy/R0)};
  zone.addEventListener('pointerdown',e=>{if(sid!==null||Math.hypot(e.clientX-ox,e.clientY-oy)>120)return;sid=e.pointerId;zone.setPointerCapture(sid);stick.classList.add('act');mv(e.clientX,e.clientY);e.preventDefault()});
